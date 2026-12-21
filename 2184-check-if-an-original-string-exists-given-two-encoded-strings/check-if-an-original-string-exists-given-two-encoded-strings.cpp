@@ -1,36 +1,57 @@
 class Solution {
 public:
+    string a, b;
+    int n, m;
+    vector<char> memo;
+
     bool possiblyEquals(string s1, string s2) {
-        vector failed(s1.size() + 1, vector<bitset<2000>>(s2.size() + 1));  // states that lead nowhere
+        a = s1;
+        b = s2;
+        n = a.size();
+        m = b.size();
+        memo.assign((n + 1) * (m + 1) * 2000, 0);
+        return dfs(0, 0, 0);
+    }
 
-        auto anyNumber = [](const string& s, int i, auto&& next) {  // tries every number that starts at i
-            for (int v = 0; isdigit(s[i]);) {
-                v = v * 10 + s[i++] - '0';
-                if (next(i, v))
-                    return true;
+    bool dfs(int i, int j, int d) {
+        if (i == n && j == m) return d == 0;
+        int idx = (i * (m + 1) + j) * 2000 + d + 1000;
+        if (memo[idx]) return memo[idx] == 1;
+        bool res = false;
+        if (d == 0) {
+            if (i < n && isdigit(a[i])) res = expandA(i, j, d);
+            else if (j < m && isdigit(b[j])) res = expandB(i, j, d);
+            else if (i < n && j < m && a[i] == b[j]) res = dfs(i + 1, j + 1, 0);
+        } else if (d > 0) {
+            if (j < m) {
+                if (isdigit(b[j])) res = expandB(i, j, d);
+                else res = dfs(i, j + 1, d - 1);
             }
-            return false;
-        };
+        } else {
+            if (i < n) {
+                if (isdigit(a[i])) res = expandA(i, j, d);
+                else res = dfs(i + 1, j, d + 1);
+            }
+        }
+        memo[idx] = res ? 1 : 2;
+        return res;
+    }
 
-        // d > 0: s1 is ahead by d unknown letters, d < 0: s2 is; a string ends with '\0', which is not a digit
-        function<bool(int, int, int)> solve = [&](int i, int j, int d) -> bool {
-            if (!s1[i] && !s2[j])
-                return d == 0;
-            if (failed[i][j][d + 1000])
-                return false;
-            failed[i][j][d + 1000] = true;  // a success ends the whole search, so only failures are met again
+    bool expandA(int i, int j, int d) {
+        int num = 0;
+        for (int k = i; k < n && k < i + 3 && isdigit(a[k]); k++) {
+            num = num * 10 + (a[k] - '0');
+            if (dfs(k + 1, j, d + num)) return true;
+        }
+        return false;
+    }
 
-            if (isdigit(s1[i]))
-                return anyNumber(s1, i, [&](int k, int v) { return solve(k, j, d + v); });
-            if (isdigit(s2[j]))
-                return anyNumber(s2, j, [&](int k, int v) { return solve(i, k, d - v); });
-            if (d < 0)
-                return s1[i] && solve(i + 1, j, d + 1);  // a letter of s1 fills an unknown of s2
-            if (d > 0)
-                return s2[j] && solve(i, j + 1, d - 1);
-            return s1[i] == s2[j] && solve(i + 1, j + 1, 0);  // two known letters meet
-        };
-
-        return solve(0, 0, 0);
+    bool expandB(int i, int j, int d) {
+        int num = 0;
+        for (int k = j; k < m && k < j + 3 && isdigit(b[k]); k++) {
+            num = num * 10 + (b[k] - '0');
+            if (dfs(i, k + 1, d - num)) return true;
+        }
+        return false;
     }
 };
